@@ -176,7 +176,7 @@ async fn run_app<B: ratatui::backend::Backend>(
                         KeyCode::Char('y') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                             app.toggle_borders();
                         }
-                        KeyCode::Char('?') => {
+                        KeyCode::Char('?') if app.focus_on_chat_list => {
                             app.show_help = true;
                         }
                         KeyCode::Char('h') if key.modifiers.contains(KeyModifiers::CONTROL) => {

@@ -1228,7 +1228,7 @@ impl App {
 
     fn draw_help_overlay(&self, f: &mut Frame) {
         let help_lines: Vec<&str> = vec![
-            "Global:      Ctrl+Q quit  ·  Ctrl+R refresh  ·  ? / Ctrl+H help",
+            "Global:      Ctrl+Q quit  ·  Ctrl+R refresh  ·  Ctrl+H help (? in chat list)",
             "             Tab / Shift+Tab cycle focus  ·  Alt+Left/Right prev/next pane",
             "             Ctrl+Left/Right resize sidebar  ·  Esc cancel",
             "",
@@ -1248,23 +1248,15 @@ impl App {
             "",
             "Any key closes this help",
         ];
-        let width = help_lines.iter().map(|l| l.width()).max().unwrap_or(0) as u16 + 4;
-        let height = help_lines.len() as u16 + 2;
-        let x = f
-            .area()
-            .width
-            .saturating_sub(width)
-            .saturating_div(2)
-            .max(1);
-        let y = f
-            .area()
-            .height
-            .saturating_sub(height)
-            .saturating_div(2)
-            .max(1);
+        // Clamp to the frame: ratatui panics when rendering outside the buffer,
+        // which crashed the app on terminals smaller than the help box.
+        let area = f.area();
+        let width = (help_lines.iter().map(|l| l.width()).max().unwrap_or(0) as u16 + 4)
+            .min(area.width);
+        let height = (help_lines.len() as u16 + 2).min(area.height);
         let rect = Rect {
-            x,
-            y,
+            x: area.x + (area.width - width) / 2,
+            y: area.y + (area.height - height) / 2,
             width,
             height,
         };
