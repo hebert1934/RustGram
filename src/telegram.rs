@@ -1,5 +1,8 @@
 use anyhow::Result;
-use grammers_client::{Client, Config as ClientConfig, InitParams, SignInError, Update};
+use grammers_client::{
+    Client, Config as ClientConfig, InitParams, SignInError, Update,
+    types::{LoginToken, PasswordToken},
+};
 use grammers_session::Session;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -25,10 +28,25 @@ pub struct TelegramClient {
     client: Arc<Mutex<Client>>,
     update_handle: Arc<Mutex<Option<tokio::task::JoinHandle<()>>>>,
     pending_updates: Arc<Mutex<Vec<TelegramUpdate>>>,
+    login_token: Arc<Mutex<Option<LoginToken>>>,
+    password_token: Arc<Mutex<Option<PasswordToken>>>,
+    session_path: std::path::PathBuf,
 }
 
 impl TelegramClient {
     pub async fn new(config: &Config) -> Result<Self> {
+        let telegram = Self::connect(config).await?;
+        let client = telegram.client.lock().await;
+        if !client.is_authorized().await? {
+            Self::sign_in(&client).await?;
+        }
+        let session_data = client.session().save();
+        std::fs::write(config.session_path(), &session_data)?;
+        drop(client);
+        Ok(telegram)
+    }
+
+    pub async fn connect(config: &Config) -> Result<Self> {
         // Ensure config directory exists before trying to load/save session
         std::fs::create_dir_all(&config.config_dir)?;
 
@@ -50,11 +68,6 @@ impl TelegramClient {
 
         let client = Client::connect(client_config).await?;
 
-        // Check if we're authorized
-        if !client.is_authorized().await? {
-            Self::sign_in(&client).await?;
-        }
-
         // Always save session after connecting
         let session_data = client.session().save();
         std::fs::write(&session_path, &session_data)?;
@@ -63,7 +76,63 @@ impl TelegramClient {
             update_handle: Arc::new(Mutex::new(None)),
             pending_updates: Arc::new(Mutex::new(Vec::new())),
             client: Arc::new(Mutex::new(client)),
+            login_token: Arc::new(Mutex::new(None)),
+            password_token: Arc::new(Mutex::new(None)),
+            session_path,
         })
+    }
+
+    pub async fn is_authorized(&self) -> Result<bool> {
+        let client = self.client.lock().await;
+        Ok(client.is_authorized().await?)
+    }
+
+    pub async fn request_login_code(&self, phone: &str) -> Result<()> {
+        let client = self.client.lock().await;
+        let token = client.request_login_code(phone).await?;
+        *self.login_token.lock().await = Some(token);
+        Ok(())
+    }
+
+    pub async fn sign_in_with_code(&self, code: &str) -> Result<bool> {
+        let client = self.client.lock().await;
+        let mut login_token = self.login_token.lock().await;
+        let token = login_token
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("A login code must be requested first"))?;
+
+        match client.sign_in(token, code).await {
+            Ok(_) => {
+                *login_token = None;
+                drop(login_token);
+                self.save_session(&client)?;
+                Ok(false)
+            }
+            Err(SignInError::PasswordRequired(token)) => {
+                *self.password_token.lock().await = Some(token);
+                Ok(true)
+            }
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    pub async fn sign_in_with_password(&self, password: &str) -> Result<()> {
+        let client = self.client.lock().await;
+        let mut password_token = self.password_token.lock().await;
+        let token = password_token
+            .as_ref()
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!("Two-factor authentication is not pending"))?;
+        client.check_password(token, password).await?;
+        *password_token = None;
+        drop(password_token);
+        self.save_session(&client)
+    }
+
+    fn save_session(&self, client: &Client) -> Result<()> {
+        let session_data = client.session().save();
+        std::fs::write(&self.session_path, &session_data)?;
+        Ok(())
     }
 
     async fn sign_in(client: &Client) -> Result<()> {
@@ -251,6 +320,30 @@ impl TelegramClient {
 
         messages.reverse();
         Ok(messages)
+    }
+
+    pub async fn get_chat_photo(&self, chat_id: i64) -> Result<Option<Vec<u8>>> {
+        let client = self.client.lock().await;
+        let Some(chat) = self.find_chat_inner(&client, chat_id).await? else {
+            anyhow::bail!("Chat not found");
+        };
+        let Some(downloadable) = chat.photo_downloadable(false) else {
+            return Ok(None);
+        };
+
+        let mut download = client.iter_download(&downloadable);
+        let mut bytes = Vec::new();
+        while let Some(chunk) = download.next().await? {
+            if bytes.len().saturating_add(chunk.len()) > 1024 * 1024 {
+                anyhow::bail!("Profile photo exceeds the 1 MiB download limit");
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+
+        if bytes.is_empty() {
+            anyhow::bail!("Telegram returned an empty profile photo");
+        }
+        Ok(Some(bytes))
     }
 
     pub async fn send_message(&self, chat_id: i64, text: &str) -> Result<()> {

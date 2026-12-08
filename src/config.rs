@@ -80,19 +80,37 @@ fn default_chat_list_width() -> u16 {
 
 impl Config {
     pub fn load() -> Result<Self> {
+        if let Some(config) = Self::load_if_exists()? {
+            return Ok(config);
+        }
+
+        let config_dir = Self::get_config_dir();
+        Self::create_new(config_dir)
+    }
+
+    pub fn load_if_exists() -> Result<Option<Self>> {
         let config_dir = Self::get_config_dir();
         let config_path = config_dir.join("telegram_config.json");
-
         if config_path.exists() {
             let content = fs::read_to_string(&config_path)?;
             let mut config: Config = serde_json::from_str(&content)?;
             config.config_dir = config_dir;
-            Ok(config)
+            Ok(Some(config))
         } else {
-            // Create new config
-            let config = Self::create_new(config_dir)?;
-            Ok(config)
+            Ok(None)
         }
+    }
+
+    pub fn with_credentials(api_id: i32, api_hash: String) -> Result<Self> {
+        let config_dir = Self::get_config_dir();
+        fs::create_dir_all(&config_dir)?;
+        Ok(Self {
+            api_id,
+            api_hash,
+            phone_number: None,
+            settings: Settings::default(),
+            config_dir,
+        })
     }
 
     pub fn save(&self) -> Result<()> {
@@ -133,7 +151,7 @@ impl Config {
         Ok(config)
     }
 
-    fn get_config_dir() -> PathBuf {
+    pub fn get_config_dir() -> PathBuf {
         // First check current directory
         let current_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         let local_config = current_dir.join("telegram_config.json");

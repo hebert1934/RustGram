@@ -105,11 +105,23 @@ cargo build --release
 ./target/release/telegram_client_rs   # or: cargo run --release
 ```
 
+For the desktop interface (egui/eframe), run:
+
+```bash
+cargo run --release --bin telegram_client_rs_gui
+```
+
+On first launch, the desktop app asks for the API ID and API Hash from
+https://my.telegram.org, then guides you through phone, login-code, and optional
+two-step verification. The existing terminal interface remains available.
+
 ```text
 == project structure ==
 
 src/
   main.rs           event loop, key/mouse input handling
+  gui_main.rs       desktop app entry point
+  gui.rs            egui desktop interface
   app.rs            main ui + state + pane/chat behavior
   commands.rs       slash commands
   telegram.rs       telegram api integration
