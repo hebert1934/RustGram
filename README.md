@@ -1,155 +1,219 @@
-# telegram_rust
+# RustGram
 
-[![Rust](https://img.shields.io/badge/rust-stable-DEA584.svg)](https://www.rust-lang.org/)
-[![Docs](https://img.shields.io/badge/docs-mkdocs--material-blue.svg)](https://stevoo.net/telegram_rust/)
+<div align="center">
 
-a fast, keyboard-first telegram client for terminal workflows. for people who live in
-panes, move quickly with shortcuts, and want multi-chat focus without leaving the shell.
+![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-API-26A5E4?logo=telegram&logoColor=white)
+![Plataforma](https://img.shields.io/badge/plataforma-Linux%20%7C%20Windows%20%7C%20macOS-1f2937)
 
-!](docs/screenshot.svg)
+**Um cliente Telegram rápido, focado em produtividade e escrito em Rust.**
 
-```
-== why this client ==
+Use o RustGram no terminal com uma interface TUI em painéis ou em uma janela desktop com egui.
 
-- fast redraws and responsive input in a native tui
+[Recursos](#recursos) · [Captura de tela](#captura-de-tela) · [Instalação](#instalação) · [Uso](#uso) · [Comandos](#comandos) · [Configuração](#configuração)
 
-- multi-pane chat workflow (split, focus, close, clear)
+</div>
 
-- strong keyboard ergonomics + mouse support
+## Por que RustGram?
 
-- rich message formatting (replies, reactions, media labels, aliases)
+O RustGram foi criado para conversas que acontecem em um fluxo de trabalho intenso:
 
-- persistent layout/settings between sessions
+- navegação rápida pelo teclado;
+- várias conversas abertas em painéis;
+- distribuição vertical ou horizontal de telas;
+- interface leve e responsiva;
+- recursos úteis diretamente no terminal;
+- persistência da disposição da interface e das preferências.
 
-- kitty inline image preview with zoom + next/previous navigation
+## Captura de tela
 
-- lightweight footprint: ~10 MB RAM and <1% CPU at idle
-```
+![Interface do RustGram](docs/screenshot.svg)
 
-```
-== feature highlights ==
+## Recursos
 
-split view      vertical/horizontal split, per-pane focus + input buffers,
-                direction toggle, pane close
+### Interface desktop
 
-chat org        sidebar sections unread / active / other / muted; mute/unmute
-                (muted grouped under other); unread marker + optional counts
+- autenticação guiada para API ID, API Hash, telefone e código;
+- suporte ao processo de login em duas etapas;
+- navegação por contatos, grupos e canais;
+- envio e recebimento de mensagens;
+- layout desktop nativo com egui/eframe.
 
-message ux      reply mode with inline preview; search, media fetch/open, forward,
-                edit, delete; sender aliases; optional reactions / emojis /
-                timestamps / line numbers / compact mode
+### Terminal
 
-inline media    /media N opens image preview inline in kitty; esc close; +/- zoom;
-                n/p or right/left next/previous image in the chat
+- painel lateral com conversas não lidas, ativas, outras e silenciadas;
+- divisão vertical e horizontal;
+- alternância rápida entre painéis;
+- ajuste da largura da lista de conversas;
+- suporte a mouse e teclado;
+- resposta, edição, exclusão e encaminhamento de mensagens;
+- busca dentro da conversa;
+- aliases para nomes de remetentes;
+- filtros por mídia, remetente ou links;
+- abertura de mídias e pré-visualização gráfica no terminal compatível com Kitty;
+- indicadores de reação, notificações, emojis, timestamps e números de linha;
+- modo compacto e opções de borda/cores.
 
-persistence     saves pane tree/layout, focused pane, muted chats, display
-                settings and aliases
-```
+## Instalação
 
-```
-== tui layout ==
+### Pré-requisitos
 
-+--------- Chats ---------+ +----------- Pane 1 -----------+ +---- Preview ----+
-| Unread                  | | Chat Header (name / typing)  | |  Preview: img   |
-| ▶ (3) Team Alpha        | |------------------------------| |                 |
-| Active                  | | #120 10:42 Alice: shipping   | |  [ inline img ] |
-| @bob                    | | #121 10:43 You: ok           | |                 |
-| Other                   | |   ↳ Reply to Alice: looks ok | |                 |
-| Project Logs            | |------------------------------| |-----------------|
-| Muted                   | | Input (Alt+Enter newline)    | | Esc close +/- z |
-+-------------------------+ +------------------------------+ +-----------------+
-```
+- Rust estável;
+- Cargo;
+- uma conta do Telegram;
+- API ID e API Hash obtidos em <https://my.telegram.org>.
 
-```
-== keyboard shortcuts ==
-
-global / nav    Ctrl+Q quit · Ctrl+R refresh · Tab/Shift+Tab cycle focus ·
-                Alt+Left/Right prev/next pane · Ctrl+Left/Right resize sidebar ·
-                Up/Down navigate list or input history · Enter open chat / send ·
-                Alt+Enter newline · Esc cancel reply (or close inline preview)
-
-panes           Ctrl+V split vertical · Ctrl+B split horizontal · Ctrl+K toggle
-                direction · Ctrl+W close · Ctrl+L clear · PageUp/PageDown scroll
-
-display/chat    Ctrl+E reactions · Ctrl+N notifications · Ctrl+D compact ·
-                Ctrl+O emojis · Ctrl+G line numbers · Ctrl+T timestamps ·
-                Ctrl+S chat list · Ctrl+M unread count · Ctrl+P mute/unmute ·
-                Ctrl+Y borders
-
-inline preview  Esc close · + / = zoom in · - zoom out · n/Right next · p/Left prev
-```
-
-```
-== commands ==
-
-/reply <N>  (/r)          reply to message #N
-/search <q> (/s)          search current chat
-/media <N>  (/m)          download/open media from #N (kitty: inline image preview)
-/edit <N> <text> (/e)     edit message #N
-/delete <N> (/d)          delete message #N
-/alias <N> <name>         alias sender of message #N
-/unalias <N>              remove alias for sender of #N
-/filter <type|sender>     filter by media/sender/link · /filter off disables
-/new @username            open dm by username
-/newgroup <name>          create group
-/add @username            add user to current group
-/kick @username (/remove) remove user
-/members                  list current group members
-/forward <N> @user (/fwd) forward message
-```
+Clone o projeto e compile:
 
 ```bash
-# install & run -- first run needs telegram api credentials from https://my.telegram.org
-cd telegram_client_rs
+git clone https://github.com/hebert1934/RustGram.git
+cd RustGram
 cargo build --release
-./target/release/telegram_client_rs   # or: cargo run --release
 ```
 
-For the desktop interface (egui/eframe), run:
+## Uso
+
+### Interface desktop
 
 ```bash
 cargo run --release --bin telegram_client_rs_gui
 ```
 
-On first launch, the desktop app asks for the API ID and API Hash from
-https://my.telegram.org, then guides you through phone, login-code, and optional
-two-step verification. The existing terminal interface remains available.
+Na primeira execução, informe suas credenciais da API. Depois, entre com seu número de telefone no formato internacional, confirme o código recebido no Telegram e, se necessário, forneça a senha de verificação em duas etapas.
 
-```text
-== project structure ==
-
-src/
-  main.rs           event loop, key/mouse input handling
-  gui_main.rs       desktop app entry point
-  gui.rs            egui desktop interface
-  app.rs            main ui + state + pane/chat behavior
-  commands.rs       slash commands
-  telegram.rs       telegram api integration
-  split_view.rs     pane tree and rendering split logic
-  formatting.rs     message formatting and wrapping
-  persistence.rs    layout/settings/aliases persistence
-  kitty_preview.rs  kitty graphics protocol rendering
-  utils.rs          notifications, autocomplete, helpers
-  widgets.rs        chat/message data structures
-```
-
-```json
-// telegram_config.json (first run)
-{ "api_id": 123456, "api_hash": "your_hash_here" }
-```
-
-```json
-// telegram_aliases.json
-{ "123456789": "Alice", "987654321": "Bob" }
-```
-
-telegram_layout.json is saved automatically with pane layout, focused pane, and muted chats.
+### Terminal
 
 ```bash
-# development
+cargo run --release
+```
+
+Na primeira execução pelo terminal, o programa solicita o API ID e o API Hash caso ainda não exista um arquivo de configuração.
+
+## Atalhos do terminal
+
+| Recurso | Atalho |
+|---|---|
+| Sair | `Ctrl+Q` |
+| Atualizar conversas | `Ctrl+R` |
+| Mostrar/ocultar ajuda | `Ctrl+H` |
+| Alternar painel focado | `Tab` / `Shift+Tab` |
+| Painel anterior/próximo | `Alt+←` / `Alt+→` |
+| Dividir verticalmente | `Ctrl+V` |
+| Dividir horizontalmente | `Ctrl+B` |
+| Alternar direção da divisão | `Ctrl+K` |
+| Fechar painel | `Ctrl+W` |
+| Limpar painel | `Ctrl+L` |
+| Redimensionar lista de chats | `Ctrl+←` / `Ctrl+→` |
+| Rolar mensagens | `PageUp` / `PageDown` |
+| Alternar reações | `Ctrl+E` |
+| Alternar notificações | `Ctrl+N` |
+| Alternar modo compacto | `Ctrl+D` |
+| Alternar emojis | `Ctrl+O` |
+| Alternar números de linha | `Ctrl+G` |
+| Alternar timestamps | `Ctrl+T` |
+| Alternar cores de usuário | `Ctrl+U` |
+| Alternar bordas | `Ctrl+Y` |
+| Mostrar/ocultar lista | `Ctrl+S` |
+| Mostrar/ocultar contagem de não lidas | `Ctrl+M` |
+| Silenciar conversa selecionada | `Ctrl+P` |
+
+Use `Enter` para abrir uma conversa ou enviar uma mensagem e `Alt+Enter` para inserir uma nova linha.
+
+### Pré-visualização no Kitty
+
+Com uma mídia aberta no terminal compatível com o protocolo gráfico do Kitty:
+
+| Ação | Atalho |
+|---|---|
+| Fechar | `Esc` |
+| Aumentar zoom | `+` ou `=` |
+| Reduzir zoom | `-` |
+| Próxima imagem | `N` ou `→` |
+| Imagem anterior | `P` ou `←` |
+
+## Comandos
+
+Execute os comandos digitando `/comando` no campo de mensagem da conversa atual.
+
+| Comando | Descrição |
+|---|---|
+| `/reply N [texto]` ou `/r N [texto]` | Responder à mensagem número `N` |
+| `/search texto` ou `/s texto` | Buscar mensagens na conversa atual |
+| `/media N` ou `/m N` | Baixar/abrir mídia da mensagem `N` |
+| `/edit N texto` ou `/e N texto` | Editar a mensagem `N` |
+| `/delete N` ou `/d N` | Excluir a mensagem `N` |
+| `/alias N nome` | Criar um apelido para o remetente da mensagem `N` |
+| `/unalias N` | Remover o apelido do remetente |
+| `/filter tipo` | Filtrar por `media`, `sender` ou `link` |
+| `/filter off` | Desativar o filtro |
+| `/new @usuario` | Abrir uma conversa direta |
+| `/newgroup nome` | Criar um grupo |
+| `/add @usuario` | Adicionar usuário ao grupo atual |
+| `/kick @usuario` ou `/remove @usuario` | Remover usuário do grupo atual |
+| `/members` | Listar participantes do grupo atual |
+| `/forward N @usuario` ou `/fwd N @usuario` | Encaminhar a mensagem `N` |
+
+Os números das mensagens são locais à visualização atual e correspondem à ordem exibida pelo RustGram.
+
+## Configuração
+
+O RustGram procura primeiro por `telegram_config.json` no diretório atual. Caso não exista, utiliza o diretório de configuração padrão do sistema.
+
+Arquivos usados:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `telegram_config.json` | API ID, API Hash, telefone e preferências |
+| `telegram_session.session` | Sessão autenticada |
+| `telegram_layout.json` | Painéis, foco e conversas silenciadas |
+| `telegram_aliases.json` | Apelidos dos remetentes |
+
+Exemplo mínimo de credenciais:
+
+```json
+{
+  "api_id": 123456,
+  "api_hash": "sua_api_hash"
+}
+```
+
+> Mantenha o API Hash e os arquivos de sessão em segurança. Não faça commit de credenciais ou sessões reais.
+
+## Estrutura do projeto
+
+```text
+src/
+├── main.rs           Interface TUI e loop de eventos
+├── gui_main.rs       Ponto de entrada da interface desktop
+├── gui.rs            Interface egui/eframe
+├── app.rs            Estado, painéis e fluxo da TUI
+├── commands.rs       Tratamento dos comandos /
+├── telegram.rs       Integração com a API do Telegram
+├── config.rs         Credenciais e preferências
+├── persistence.rs    Layout, aliases e estado da aplicação
+├── split_view.rs     Árvore e renderização dos painéis
+├── formatting.rs     Formatação e quebra de mensagens
+├── kitty_preview.rs  Pré-visualização gráfica no Kitty
+├── widgets.rs        Estruturas de chats e mensagens
+└── utils.rs          Helpers e notificações
+```
+
+## Desenvolvimento
+
+```bash
 cargo build
 cargo test
 cargo check
 cargo fmt
 cargo clippy
 ```
+
+Para validar apenas o binário desktop:
+
+```bash
+cargo check --bin telegram_client_rs_gui
+```
+
+## Contribuições
+
+Contribuições são bem-vindas. Abra uma issue para discutir mudanças maiores e envie pull requests com alterações focadas e testes quando aplicável.
